@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第几台就别买了</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: #eef1ec; color: #1f2a22; line-height: 1.6; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 20px 14px 40px; }
+  h1 { font-size: 26px; letter-spacing: 1px; }
+  .lead { color: #4d5a50; font-size: 14px; margin: 4px 0 14px; }
+  .card { background: #fbfcfa; border-radius: 10px; padding: 14px; border: 1px solid #d3dbd2; margin-bottom: 14px; min-width: 0; }
+  .card h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; }
+  label { font-size: 12px; color: #4d5a50; display: block; overflow-wrap: anywhere; }
+  input { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid #b4c0b3; border-radius: 6px; width: 100%; min-width: 0; background: #fff; font-variant-numeric: tabular-nums; }
+  .bad { border-color: #b3362b !important; background: #fff0ed !important; }
+  button { font: inherit; font-size: 13px; padding: 6px 11px; border-radius: 6px; border: 1px solid #2f5d3a; background: #2f5d3a; color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: #2f5d3a; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .err { display: none; background: #fff0ed; border: 1px solid #ecb4aa; color: #8e2318; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; overflow-wrap: anywhere; }
+  .muted { color: #5f6b61; font-size: 12px; overflow-wrap: anywhere; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 10px; }
+  .grid .wide { grid-column: span 3; }
+  .grid .full { grid-column: 1 / -1; }
+  .head { background: #1f3a27; color: #eef5ec; border-color: #1f3a27; }
+  .head h2 { color: #a9c7ad; font-weight: 500; }
+  #big { font-size: 17px; overflow-wrap: anywhere; }
+  #facts { margin: 10px 0 0 18px; font-size: 13px; } #facts li { margin: 3px 0; overflow-wrap: anywhere; }
+  #chart svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #4d5a50; margin-top: 6px; }
+  .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 4px; }
+  #units .u { display: grid; grid-template-columns: 4.6em minmax(40px, 1fr) max-content; gap: 8px; align-items: center; font-size: 13px; margin: 3px 0; }
+  #units .u .bar { position: relative; height: 16px; background: #e4eae3; border-radius: 4px; overflow: hidden; }
+  #units .u .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #6fa57a; }
+  #units .u.neg .bar i { background: #d08b7c; }
+  #units .u .bar b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #1f2a22; }
+  #units .u .v { text-align: right; font-variant-numeric: tabular-nums; }
+  #units .u.neg .v { color: #a1361f; }
+  #units .u.best { font-weight: 600; }
+  .tbl { overflow-x: auto; max-height: 460px; overflow-y: auto; } table.t { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  table.t th, table.t td { border-bottom: 1px solid #e2e8e1; padding: 6px 7px; text-align: right; white-space: nowrap; }
+  table.t th { position: sticky; top: 0; background: #fbfcfa; font-weight: 500; color: #4d5a50; }
+  table.t th:first-child, table.t td:first-child { text-align: left; }
+  table.t td.neg { color: #a1361f; }
+  table.t tr.best td { background: #e3efe2; font-weight: 600; }
+  table.t tr.plan td:first-child::after { content: " ←你打算"; color: #b06a12; font-weight: 600; }
+  .sug { display: flex; gap: 8px; align-items: center; margin: 6px 0; font-size: 13px; } .sug span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sug button { flex: none; }
+  @media (max-width: 640px) { h1 { font-size: 22px; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid .wide { grid-column: 1 / -1; }
+    #units .u { grid-template-columns: 4.4em minmax(40px, 1fr) max-content; font-size: 12px; }
+    table.t { font-size: 12px; } table.t th, table.t td { padding: 5px 4px; } table.t th { white-space: normal; word-break: keep-all; vertical-align: bottom; line-height: 1.3; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>第几台就别买了</h1>
+  <p class="lead">手里有几台能天天赚钱的东西（摊位、机器、游戏里的产金建筑），赚来的钱是再买一台，还是留着？越往后买，剩下的天数越少、价钱可能越贵，总有一台买了也赚不回来。把数填进来，按「买得起就买、买到第几台停」一种一种算到最后一天，看停在第几台手里钱最多。</p>
+
+  <div class="card">
+    <div class="grid">
+      <div class="wide"><label for="label">这是在算什么（可空）</label><input id="label" maxlength="40"></div>
+      <div><label for="unit">量词</label><input id="unit" maxlength="4" placeholder="台"></div>
+      <div><label for="cash">手里现在的钱（元）</label><input id="cash" inputmode="decimal"></div>
+      <div><label for="have" id="haveL">已经有几台</label><input id="have" inputmode="numeric"></div>
+      <div><label for="earn" id="earnL">每台每天净赚（元）</label><input id="earn" inputmode="decimal"></div>
+      <div><label for="days">还有几天</label><input id="days" inputmode="numeric"></div>
+      <div><label for="price" id="priceL">新买一台的价钱（元）</label><input id="price" inputmode="decimal"></div>
+      <div><label for="rise" id="riseL">每多买一台涨价（%）</label><input id="rise" inputmode="numeric"></div>
+      <div><label for="plan" id="planL">你打算再买几台（可空）</label><input id="plan" inputmode="numeric"></div>
+      <div><label for="target">想攒到（元，可空）</label><input id="target" inputmode="decimal"></div>
+      <div class="full"><label>预设（虚构例子）</label><div class="row" id="presets" style="margin-top:2px"></div></div>
+    </div>
+  </div>
+
+  <div class="err" id="error"></div>
+
+  <div id="out">
+    <div class="card head">
+      <h2 id="title">结论</h2>
+      <div id="big"></div>
+      <ul id="facts"></ul>
+    </div>
+
+    <div class="card">
+      <h2>手里的钱一天天怎么走（每天结束时）</h2>
+      <div id="chart"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="unitsTitle">每一台：它自己到最后一天能赚多少 vs 买它花多少</h2>
+      <div id="units"></div>
+      <p class="muted" style="margin-top:6px">绿条 = 它从买那天起到最后一天自己赚的钱，黑线 = 它的价钱。条没过黑线（红）就是赚不回来。右边是多买这一台、最后多（或少）多少钱。</p>
+    </div>
+
+    <div class="card">
+      <h2>逐台账（买到第几台为止，每台买得起就当天买）</h2>
+      <div class="tbl"><table class="t" id="tbl"></table></div>
+    </div>
+
+    <div class="card" id="sugCard">
+      <h2>改一处试试（点了直接改上面的输入）</h2>
+      <div id="sugs"></div>
+    </div>
+
+    <div class="card">
+      <h2>带走</h2>
+      <div class="row">
+        <button id="dlPNG">结果卡 PNG</button><button id="dlCSV" class="ghost">表格 CSV</button><button id="dlMD" class="ghost">文字 MD</button><button id="dlJSON" class="ghost">备份 JSON</button>
+        <button id="reset" class="ghost">恢复默认</button>
+      </div>
+      <p class="muted" style="margin-top:8px">填的内容会自动存在这台设备的浏览器里，刷新后还在。</p>
+    </div>
+
+    <div class="card">
+      <h2>这页怎么算的、不管什么</h2>
+      <p class="muted">每天一早看手里的钱够不够买下一台，够就当天买（够几台买几台），白天每台都赚一样的钱，晚上记账。「买到第 K 台停」就是前 K 台都这样买，之后一分不花。第 k 台新买的价钱 = 上一台 ×（1 + 涨价%），四舍五入到分。最后一天结束时手里的钱 = 现金 + 所有台赚的 − 花掉的；不同的 K 一个个算出来比，并列取买得少的。所有金额按分用整数精确算。<br>不管的：折旧和最后能卖多少钱、坏掉和维修、生意变差或越做越好、利息和借钱、东西涨价以外的成本变化。默认和预设都是虚构的例子。</p>
+    </div>
+  </div>
+</div>
+
+  <script>
+/* 第几台就别买了 · 计算核心（浏览器挂 window.AppCore，Node 用 module.exports）
+ * 手里有几台能每天赚钱的东西（摊位、机器、游戏里的产金建筑……），赚来的钱可以再买一台，
+ * 也可以留着。按「每台买得起就马上买，买到第 K 台停」逐个 K 精确模拟（金额以分为单位的 BigInt），
+ * 看到期那天手里多少钱、最早哪天攒够目标，以及第几台开始就不值得买了。 */
+(function (root) {
+  'use strict';
+  const group = (s) => String(s).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const nn = (b) => group(b.toString());
+  /* 分 → 「1,234.50」；整元时省掉 .00 */
+  function yuan(c) {
+    c = BigInt(c); const neg = c < 0n; if (neg) c = -c;
+    const y = c / 100n, f = c % 100n;
+    return (neg ? '−' : '') + group(y.toString()) + (f ? '.' + f.toString().padStart(2, '0') : '');
+  }
+  const cdiv = (a, b) => (a <= 0n ? 0n : (a + b - 1n) / b); /* a ≥ 0 时向上取整 */
+
+  /* —— 输入定义 —— */
+  const MAX_UNITS = 200, MAX_DAYS = 1000, MAX_MONEY = 100000000; /* 元 */
+  const DEFAULT = {
+    label: '夜市烤肠摊，想多支几个摊位', unit: '个', cash: '3000', have: '1', earn: '60', price: '2000', rise: '10',
+    days: '90', target: '12000', plan: '5',
+  };
+  const PRESETS = [
+    ['默认：90 天夜市摊位', DEFAULT],
+    ['只剩 20 天', Object.assign({}, DEFAULT, { label: '同样的摊，只剩 20 天就收摊', days: '20', target: '', plan: '2' })],
+    ['价格不涨', { label: '打印店加打印机，价钱不涨', unit: '台', cash: '5000', have: '2', earn: '45', price: '3200', rise: '0', days: '120', target: '', plan: '3' }],
+    ['游戏里的产金建筑', { label: '游戏开局：先造几座金矿', unit: '座', cash: '50', have: '0', earn: '5', price: '50', rise: '25', days: '60', target: '1000', plan: '10' }],
+  ];
+
+  /* —— 校验 —— */
+  function moneyOf(raw) {
+    const t = String(raw == null ? '' : raw).trim().replace(/[,，\s]/g, '');
+    if (t === '') return { empty: true };
+    const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(t);
+    if (!m) return { bad: true };
+    return { v: BigInt(m[1]) * 100n + BigInt((m[2] || '').padEnd(2, '0') || '0') };
+  }
+  function intOf(raw) {
+    const t = String(raw == null ? '' : raw).trim().replace(/[,，\s]/g, '');
+    if (t === '') return { empty: true };
+    if (!/^\d+$/.test(t)) return { bad: true };
+    return { v: BigInt(t) };
+  }
+  function parse(s) {
+    const errs = [];
+    const e = (f, m) => errs.push({ f, m });
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return { errs: [{ f: '', m: '数据格式不对。' }] };
+    const label = String(s.label == null ? '' : s.label);
+    if ([...label].length > 24) e('label', '名字最多 24 个字。');
+    let unit = String(s.unit == null ? '' : s.unit).trim();
+    if ([...unit].length > 2) e('unit', '量词最多 2 个字（台、个、座……）。');
+    if (unit === '') unit = '台';
+    const M = BigInt(MAX_MONEY) * 100n;
+    const money = (k, name, { zero = true, opt = false } = {}) => {
+      const p = moneyOf(s[k]);
+      if (p.empty) { if (!opt) e(k, name + '没填。'); return null; }
+      if (p.bad || p.v > M || (!zero && p.v === 0n)) { e(k, name + '要是 ' + (zero ? '0' : '0.01') + '–' + group(MAX_MONEY) + ' 元，最多两位小数。'); return null; }
+      return p.v;
+    };
+    const int = (k, name, lo, hi) => {
+      const p = intOf(s[k]);
+      if (p.empty) { e(k, name + '没填。'); return null; }
+      if (p.bad || p.v < BigInt(lo) || p.v > BigInt(hi)) { e(k, name + '要是 ' + lo + '–' + group(hi) + ' 的整数。'); return null; }
+      return p.v;
+    };
+    const cash = money('cash', '手里现在的钱');
+    const have = int('have', '已经有几' + unit, 0, MAX_UNITS);
+    const earn = money('earn', '每' + unit + '每天净赚', { zero: false });
+    const price = money('price', '新买一' + unit + '的价钱', { zero: false });
+    const rise = int('rise', '每多买一' + unit + '涨价', 0, 100);
+    const days = int('days', '还有几天', 1, MAX_DAYS);
+    const target = money('target', '目标', { zero: false, opt: true });
+    const pl = String(s.plan == null ? '' : s.plan).trim();
+    let plan = null;
+    if (pl !== '') { const p = intOf(pl); if (p.bad || p.v > BigInt(MAX_UNITS)) e('plan', '打算再买几' + unit + '要是 0–' + MAX_UNITS + ' 的整数。'); else plan = p.v; }
+    if (have != null && plan != null && have + plan > BigInt(MAX_UNITS)) e('plan', '已有加打算再买最多 ' + MAX_UNITS + ' ' + unit + '。');
+    return { errs, label, unit, cash, have, earn, price, rise, days, target, plan };
+  }
+
+  /* 第 k 台新买的价钱（k 从 1 起）：price ×（1 + rise%）^(k−1)，逐台在上一台的基础上四舍五入到分 */
+  function priceList(price, rise, n) {
+    const out = []; let p = price;
+    for (let k = 0; k < n; k++) { out.push(p); p = (p * (100n + rise) * 2n + 100n) / 200n; }
+    return out;
+  }
+
+  /* 一条策略：每台买得起就在当天一开张马上买，最多买 K 台。
+   * 一天的顺序：一早看钱够不够买（够就买，可连买几台）→ 白天每台赚 earn → 晚上记账。
+   * 返回每台的购买日、到期那天结束时的钱、最早攒够目标的那天（当天结束时 ≥ 目标），全部精确到分。 */
+  function simulate(P, K, prices) {
+    const D = P.days, r = P.earn, T = P.target;
+    let t = 1n, m = P.cash, n = P.have; /* 第 t 天开张前 */
+    const buys = [];
+    let hit = T != null && m >= T ? 0n : null;
+    const seg = (ts, te, m0, n0) => { /* ts..te 天（含）当天买完后的钱是 m0、台数 n0：找第一个当天结束时 ≥ T 的天 */
+      if (hit != null || T == null || n0 === 0n || te < ts) return;
+      const d = ts + cdiv(T - m0, n0 * r) - 1n;
+      if (m0 >= T) hit = ts; else if (d <= te) hit = d < ts ? ts : d;
+    };
+    for (let k = 0; k < K; k++) {
+      const p = prices[k];
+      let td;
+      if (m >= p) td = t;
+      else if (n === 0n) break;
+      else td = t + cdiv(p - m, n * r);
+      if (td > D) break;
+      seg(t, td - 1n, m, n); /* 买之前那几天 */
+      m += n * r * (td - t) - p; n += 1n; t = td;
+      buys.push({ k: k + 1, day: td, price: p, cashAfter: m });
+    }
+    seg(t, D, m, n);
+    const final = m + n * r * (D - t + 1n);
+    return { K, bought: buys.length, buys, final, units: n, hit, lastStart: t, lastCash: m };
+  }
+
+  /* 每天结束时的钱（画图用）：第 0 天 = 开始前 */
+  function curve(P, sim) {
+    const pts = [{ d: 0, m: P.cash }];
+    let m = P.cash, n = P.have, bi = 0;
+    for (let d = 1n; d <= P.days; d++) {
+      while (bi < sim.buys.length && sim.buys[bi].day === d) { m -= sim.buys[bi].price; n += 1n; bi++; }
+      m += n * P.earn;
+      pts.push({ d: Number(d), m });
+    }
+    return pts;
+  }
+
+  function calculate(s) {
+    const P = parse(s);
+    if (P.errs.length) return { ok: false, errs: P.errs };
+    const cap = BigInt(MAX_UNITS) - P.have;
+    const prices = priceList(P.price, P.rise, Number(cap));
+    /* K = 0,1,2… 直到再多一台也买不上（到期前买不起或到台数上限） */
+    const sims = [simulate(P, 0, prices)];
+    for (let K = 1; K <= Number(cap); K++) {
+      const sm = simulate(P, K, prices);
+      if (sm.bought < K) break;
+      sims.push(sm);
+    }
+    const maxK = sims.length - 1;
+    /* 到期最多：钱最多，并列取买得少的 */
+    let best = sims[0];
+    for (const sm of sims) if (sm.final > best.final) best = sm;
+    /* 最早攒够：天数最小，并列取买得少的 */
+    let fast = null;
+    if (P.target != null) for (const sm of sims) if (sm.hit != null && (fast == null || sm.hit < fast.hit)) fast = sm;
+    const planK = P.plan == null ? null : (P.plan > BigInt(maxK) ? maxK : Number(P.plan));
+    const plan = planK == null ? null : sims[planK];
+    /* 逐台账：第 k 台哪天买、价钱、它自己到期能赚多少、多买它最后多/少多少 */
+    const rows = sims.slice(1).map((sm) => {
+      const b = sm.buys[sm.K - 1];
+      const own = P.earn * (P.days - b.day + 1n);
+      return { k: sm.K, day: b.day, price: b.price, own, ownNet: own - b.price, final: sm.final, delta: sm.final - sims[sm.K - 1].final, hit: sm.hit };
+    });
+    const firstBad = rows.find((x) => x.delta <= 0n) || null;
+    const R = { ok: true, P, prices, sims, maxK, best, fast, plan, planK, rows, firstBad,
+      planCapped: P.plan != null && P.plan > BigInt(maxK) };
+    R.headline = headline(R); R.facts = facts(R);
+    return R;
+  }
+
+  const U = (R) => R.P.unit;
+  function headline(R) {
+    const u = U(R), b = R.best;
+    let h = b.K === 0 ? '一' + u + '都别再买：到第 ' + nn(R.P.days) + ' 天结束时手里最多 ' + yuan(b.final) + ' 元。'
+      : '买到第 ' + b.K + ' ' + u + '就停：到第 ' + nn(R.P.days) + ' 天结束时手里最多 ' + yuan(b.final) + ' 元' + (R.maxK > b.K ? '，第 ' + (b.K + 1) + ' ' + u + '起就别买了' : '') + '。';
+    if (R.plan && R.planCapped) {
+      const d = R.plan.final - b.final;
+      h += '你打算买 ' + nn(R.P.plan) + ' ' + u + '，但最多只买得上 ' + R.maxK + ' ' + u + (d === 0n ? '。' : '，买满到期 ' + yuan(R.plan.final) + ' 元，比最多少 ' + yuan(-d) + ' 元。');
+    } else if (R.plan) {
+      const d = R.plan.final - b.final;
+      h += d === 0n ? '你打算买 ' + R.plan.K + ' ' + u + '，正好是最多的那种。' : '你打算买 ' + R.plan.K + ' ' + u + '，到期 ' + yuan(R.plan.final) + ' 元，比最多少 ' + yuan(-d) + ' 元。';
+    }
+    return h;
+  }
+  function facts(R) {
+    const F = [], P = R.P, u = U(R);
+    F.push('现在 ' + yuan(P.cash) + ' 元、' + nn(P.have) + ' ' + u + '，每' + u + '每天净赚 ' + yuan(P.earn) + ' 元；新买第 1 ' + u + ' ' + yuan(R.prices[0]) + ' 元，' + (P.rise ? '之后每多一' + u + '贵 ' + nn(P.rise) + '%' : '之后不涨价') + '；一共 ' + nn(P.days) + ' 天。');
+    if (R.maxK === 0) F.push(P.have === 0n && P.cash < R.prices[0] ? '手里的钱买不起第 1 ' + u + '，又没有在赚钱的，' + nn(P.days) + ' 天里钱不会变。' : nn(P.days) + ' 天里攒不出买第 1 ' + u + '的钱。');
+    else F.push('买得起就买的话，' + nn(P.days) + ' 天里最多能买 ' + R.maxK + ' ' + u + '（第 ' + R.maxK + ' ' + u + '在第 ' + nn(R.rows[R.maxK - 1].day) + ' 天）。');
+    if (R.firstBad) {
+      const x = R.firstBad;
+      F.push('第 ' + x.k + ' ' + u + '要在第 ' + nn(x.day) + ' 天买、花 ' + yuan(x.price) + ' 元，剩下 ' + nn(P.days - x.day + 1n) + ' 天它自己只赚 ' + yuan(x.own) + ' 元' + (x.delta < 0n ? '，多买它到期反而少 ' + yuan(-x.delta) + ' 元' : '，多买它到期一分不多') + '。');
+    } else if (R.maxK > 0) F.push('能买上的每一' + u + '都在到期前赚回来了，所以买得越多越好。');
+    if (R.best.K > 0) {
+      const last = R.rows[R.best.K - 1];
+      F.push('最后值得买的是第 ' + R.best.K + ' ' + u + '（第 ' + nn(last.day) + ' 天，' + yuan(last.price) + ' 元），多买它到期多 ' + yuan(last.delta) + ' 元。一' + u + '都不买到期是 ' + yuan(R.sims[0].final) + ' 元。');
+    }
+    if (P.target != null) {
+      if (P.cash >= P.target) F.push('手里的钱已经够目标 ' + yuan(P.target) + ' 元。');
+      else if (!R.fast) F.push('目标 ' + yuan(P.target) + ' 元：怎么买 ' + nn(P.days) + ' 天里都攒不到（最多 ' + yuan(R.best.final) + ' 元）。');
+      else {
+        let t = '目标 ' + yuan(P.target) + ' 元：最早第 ' + nn(R.fast.hit) + ' 天结束时攒够，要买 ' + R.fast.K + ' ' + u;
+        if (R.fast.K !== R.best.K) t += '（和到期最多的 ' + R.best.K + ' ' + u + '不一样：急着用钱就少买）';
+        if (R.plan) t += R.plan.hit == null ? '；照你打算的 ' + R.plan.K + ' ' + u + '，' + nn(P.days) + ' 天里攒不到' : '；照你打算的 ' + R.plan.K + ' ' + u + '是第 ' + nn(R.plan.hit) + ' 天';
+        F.push(t + '。');
+      }
+    }
+    if (R.planCapped) F.push('你打算买 ' + nn(P.plan) + ' ' + u + '，但 ' + nn(P.days) + ' 天里最多只买得上 ' + R.maxK + ' ' + u + '，按 ' + R.maxK + ' ' + u + '算。');
+    return F;
+  }
+
+  /* —— 改法：点了直接改输入 —— */
+  function suggestions(s, R) {
+    if (!R || !R.ok) return [];
+    const out = [], u = U(R), P = R.P;
+    const cp = () => JSON.parse(JSON.stringify(s));
+    const mk = (text, st) => { const r = calculate(st); if (r.ok) out.push({ text, state: st, R2: r }); };
+    if (R.plan && R.plan.K !== R.best.K) { const st = cp(); st.plan = String(R.best.K); mk('打算 ' + R.plan.K + ' → ' + R.best.K + ' ' + u + '：到期 ' + yuan(R.plan.final) + ' → ' + yuan(R.best.final) + ' 元', st); }
+    if (R.fast && R.plan && R.plan.K !== R.fast.K && R.fast.K !== R.best.K) { const st = cp(); st.plan = String(R.fast.K); mk('急着攒够目标就买 ' + R.fast.K + ' ' + u + '：第 ' + nn(R.fast.hit) + ' 天攒够', st); }
+    /* 天数再多几天，最多的那种就要多买一台 */
+    if (R.best.K < R.maxK || R.maxK === 0) {
+      for (let d = P.days + 1n; d <= BigInt(MAX_DAYS); d++) {
+        const st = cp(); st.days = d.toString(); const r = calculate(st);
+        if (r.ok && r.best.K > R.best.K) { mk('还有 ' + nn(P.days) + ' → ' + nn(d) + ' 天：最多的那种就变成买 ' + r.best.K + ' ' + u, st); break; }
+      }
+    }
+    /* 目标攒不到：最少要几天 */
+    if (P.target != null && !R.fast && P.cash < P.target) {
+      for (let d = P.days + 1n; d <= BigInt(MAX_DAYS); d++) {
+        const st = cp(); st.days = d.toString(); const r = calculate(st);
+        if (r.ok && r.fast) { mk('还有 ' + nn(P.days) + ' → ' + nn(d) + ' 天：最早第 ' + nn(r.fast.hit) + ' 天攒够目标（买 ' + r.fast.K + ' ' + u + '）', st); break; }
+      }
+    }
+    const seen = new Set(), uniq = [];
+    for (const o of out) { const k = JSON.stringify(o.state); if (!seen.has(k)) { seen.add(k); uniq.push(o); } }
+    return uniq.slice(0, 3);
+  }
+
+  /* —— 导出 —— */
+  const HEAD = ['第几台', '哪天买', '价钱', '它自己到期赚', '它自己净赚', '买到这台为止·到期手里', '比少买一台多', '攒够目标那天'];
+  const hitStr = (h) => (h == null ? '攒不到' : h === 0n ? '已够' : '第 ' + nn(h) + ' 天');
+  function tableRows(R) {
+    const head = [['不再买', '—', '—', '—', '—', yuan(R.sims[0].final), '—', R.P.target == null ? '—' : hitStr(R.sims[0].hit)]];
+    return head.concat(R.rows.map((x) => ['第 ' + x.k + ' ' + U(R), '第 ' + nn(x.day) + ' 天', yuan(x.price), yuan(x.own), yuan(x.ownNet), yuan(x.final), (x.delta > 0n ? '+' : '') + yuan(x.delta), R.P.target == null ? '—' : hitStr(x.hit)]));
+  }
+  const csvCell = (v) => { const t = String(v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  function toCSV(R, stamp) {
+    const L = ['导出时间,' + csvCell(stamp), '名字,' + csvCell(R.P.label), '结论,' + csvCell(R.headline), HEAD.map(csvCell).join(',')];
+    tableRows(R).forEach((r) => L.push(r.map(csvCell).join(',')));
+    return '\ufeff' + L.join('\n') + '\n';
+  }
+  function toMD(R, stamp, sgs) {
+    const L = ['# 第几台就别买了' + (R.P.label ? '：' + R.P.label : ''), '', '导出时间：' + stamp + '。', '', '**' + R.headline + '**', ''];
+    R.facts.forEach((f) => L.push('- ' + f));
+    L.push('', '## 逐台账', '', '| ' + HEAD.join(' | ') + ' |', '|' + HEAD.map(() => '---').join('|') + '|');
+    tableRows(R).forEach((r) => L.push('| ' + r.join(' | ') + ' |'));
+    if (sgs && sgs.length) { L.push('', '## 改一处试试', ''); sgs.forEach((x) => L.push('- ' + x.text)); }
+    L.push('', '> 假设每' + U(R) + '每天净赚固定、买得起就当天买、价钱按固定比例涨；不算折旧、残值、坏掉、生意变差和利息。默认是虚构例子。');
+    return L.join('\n') + '\n';
+  }
+  function toJSON(s, R, stamp) {
+    return JSON.stringify({ app: '第几台就别买了', exported_at: stamp, input: s, result: R && R.ok ? {
+      best_buy: R.best.K, best_final_yuan: yuan(R.best.final), max_buyable: R.maxK,
+      plan_buy: R.plan ? R.plan.K : null, plan_final_yuan: R.plan ? yuan(R.plan.final) : null,
+      fastest_buy: R.fast ? R.fast.K : null, fastest_day: R.fast ? R.fast.hit.toString() : null,
+      rows: R.rows.map((x) => ({ k: x.k, day: x.day.toString(), price: yuan(x.price), own: yuan(x.own), final: yuan(x.final), delta: yuan(x.delta), hit_day: x.hit == null ? null : x.hit.toString() })),
+    } : null }, null, 2);
+  }
+
+  const API = { yuan, nn, cdiv, MAX_UNITS, MAX_DAYS, MAX_MONEY, DEFAULT, PRESETS, parse, moneyOf, priceList, simulate, curve, calculate, suggestions, HEAD, tableRows, hitStr, toCSV, toMD, toJSON };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else root.AppCore = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+  </script>
+  <script>
+/* 第几台就别买了 · 界面层 */
+(function () {
+  'use strict';
+  const C = window.AppCore;
+  const KEY = 'stop-buying-when:v1';
+  const NAME = '第几台就别买了';
+  const FIELDS = ['label', 'unit', 'cash', 'have', 'earn', 'price', 'rise', 'days', 'target', 'plan'];
+  const copy = (o) => JSON.parse(JSON.stringify(o));
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const FF = '"PingFang SC","Microsoft YaHei",sans-serif';
+  const COL = { none: '#8a948b', best: '#2f7d43', plan: '#c27a12', max: '#b3362b', target: '#5a6bb0' };
+  let state = copy(C.DEFAULT);
+  let last = null, lastSg = [];
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 隐私模式忽略 */ } }
+  function load() {
+    try {
+      const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+      const out = {};
+      for (const k of FIELDS) { const v = o[k]; if (v != null && typeof v === 'object') return null; out[k] = v == null ? '' : String(v).slice(0, 60); }
+      return out;
+    } catch (e) { return null; }
+  }
+  function fill() { FIELDS.forEach((k) => { $(k).value = state[k] == null ? '' : state[k]; }); }
+  function labels(u) {
+    $('haveL').textContent = '已经有几' + u; $('earnL').textContent = '每' + u + '每天净赚（元）';
+    $('priceL').textContent = '新买一' + u + '的价钱（元）'; $('riseL').textContent = '每多买一' + u + '涨价（%）';
+    $('planL').textContent = '你打算再买几' + u + '（可空）';
+  }
+
+  /* —— 折线图：不买 / 最多 / 你打算 / 买得起就一直买 —— */
+  function lines(R) {
+    const L = [{ key: 'none', name: '一' + R.P.unit + '不买', sim: R.sims[0] }];
+    if (R.best.K > 0) L.push({ key: 'best', name: '买 ' + R.best.K + ' ' + R.P.unit + '（最多）', sim: R.best });
+    if (R.plan && R.plan.K !== R.best.K && R.plan.K !== 0) L.push({ key: 'plan', name: '你打算的 ' + R.plan.K + ' ' + R.P.unit, sim: R.plan });
+    if (R.maxK > 0 && R.maxK !== R.best.K && !(R.plan && R.plan.K === R.maxK)) L.push({ key: 'max', name: '买得起就一直买（' + R.maxK + ' ' + R.P.unit + '）', sim: R.sims[R.maxK] });
+    return L.map((l) => Object.assign(l, { pts: C.curve(R.P, l.sim) }));
+  }
+  /* 纵轴刻度取整：步长为 1/2/5 × 10^k 元（分为单位），顶端 = 步长 × 格数 ≥ 最大值 */
+  function niceTop(mx) {
+    const y = (mx + 99n) / 100n; let p = 1n; while (p * 10n <= y) p *= 10n;
+    for (const m of [1n, 2n, 5n, 10n, 20n]) { const st = p * m / 10n || 1n; const n = (y + st - 1n) / st; if (n <= 5n) return { step: st * 100n, n: Number(n) }; }
+    return { step: p * 100n, n: Number((y + p - 1n) / p) };
+  }
+  function chartSVG(R) {
+    const W = 900, H = 300, pl = 74, pr = 14, pt = 14, pb = 34;
+    const Ls = lines(R), D = Number(R.P.days);
+    let mx = 0n; Ls.forEach((l) => l.pts.forEach((p) => { if (p.m > mx) mx = p.m; }));
+    if (R.P.target != null && R.P.target > mx) mx = R.P.target;
+    if (mx === 0n) mx = 100n;
+    const nt = niceTop(mx); mx = nt.step * BigInt(nt.n);
+    const X = (d) => pl + (W - pl - pr) * d / Math.max(1, D), Y = (m) => pt + (H - pt - pb) * (1 - Number(m * 10000n / mx) / 10000);
+    let h = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="手里的钱随天数变化">';
+    for (let k = 0; k <= nt.n; k++) {
+      const v = nt.step * BigInt(k), y = Y(v);
+      h += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" stroke="#dfe5de"/><text x="' + (pl - 6) + '" y="' + (y + 4) + '" font-size="12" text-anchor="end" fill="#5f6b61">' + esc(C.yuan(v)) + '</text>';
+    }
+    [[0, 'start'], [Math.round(D / 2), 'middle'], [D, 'end']].forEach(([d, a]) => { h += '<text x="' + X(d) + '" y="' + (H - 12) + '" font-size="12" text-anchor="' + a + '" fill="#5f6b61">第 ' + d + ' 天</text>'; });
+    if (R.P.target != null) { const y = Y(R.P.target); h += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" stroke="' + COL.target + '" stroke-dasharray="6 4"/>'; }
+    Ls.forEach((l) => {
+      const step = Math.max(1, Math.floor(l.pts.length / 600));
+      const pts = l.pts.filter((p, i) => i % step === 0 || i === l.pts.length - 1).map((p) => X(p.d).toFixed(1) + ',' + Y(p.m).toFixed(1)).join(' ');
+      h += '<polyline fill="none" stroke="' + COL[l.key] + '" stroke-width="' + (l.key === 'best' ? 3 : 2) + '" points="' + pts + '"/>';
+    });
+    return h + '</svg>';
+  }
+  function legendHTML(R) {
+    let h = lines(R).map((l) => '<span><i style="background:' + COL[l.key] + '"></i>' + esc(l.name) + '：' + esc(C.yuan(l.sim.final)) + ' 元</span>').join('');
+    if (R.P.target != null) h += '<span><i style="background:' + COL.target + '"></i>目标 ' + esc(C.yuan(R.P.target)) + ' 元</span>';
+    return h;
+  }
+  function unitsHTML(R) {
+    if (!R.rows.length) return '<p class="muted">' + esc(R.facts[1]) + '</p>';
+    let mx = 0n; R.rows.forEach((x) => { if (x.own > mx) mx = x.own; if (x.price > mx) mx = x.price; });
+    const pc = (v) => Number(v * 10000n / mx) / 100;
+    return R.rows.map((x) => '<div class="u' + (x.delta <= 0n ? ' neg' : '') + (x.k === R.best.K ? ' best' : '') + '"><span>第 ' + x.k + ' ' + esc(R.P.unit) + '</span><span class="bar" title="第 ' + x.day + ' 天买，自己赚 ' + C.yuan(x.own) + '，价钱 ' + C.yuan(x.price) + '"><i style="width:' + pc(x.own) + '%"></i><b style="left:' + pc(x.price) + '%"></b></span><span class="v">' + (x.delta > 0n ? '+' : '') + esc(C.yuan(x.delta)) + '</span></div>').join('');
+  }
+  function tblHTML(R) {
+    let h = '<tr>' + C.HEAD.map((x) => '<th>' + esc(x) + '</th>').join('') + '</tr>';
+    C.tableRows(R).forEach((r, i) => {
+      const cls = [i === R.best.K ? 'best' : '', R.plan && i === R.plan.K ? 'plan' : ''].filter(Boolean).join(' ');
+      h += '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + r.map((v, j) => '<td' + ((j === 4 || j === 6) && /^−/.test(v) ? ' class="neg"' : '') + '>' + esc(v) + '</td>').join('') + '</tr>';
+    });
+    return h;
+  }
+
+  function render() {
+    document.querySelectorAll('.bad').forEach((e) => e.classList.remove('bad'));
+    const u = (state.unit || '').trim() || '台';
+    labels([...u].length <= 2 ? u : '台');
+    const R = C.calculate(state);
+    last = R; save();
+    if (!R.ok) {
+      R.errs.forEach((e) => { const el = e.f && $(e.f); if (el) el.classList.add('bad'); });
+      $('error').textContent = R.errs.map((e) => e.m).join(' '); $('error').style.display = 'block';
+      $('out').style.display = 'none'; lastSg = []; return;
+    }
+    $('error').style.display = 'none'; $('error').textContent = ''; $('out').style.display = '';
+    $('title').textContent = R.P.label || '这次的账';
+    $('big').textContent = R.headline;
+    $('facts').innerHTML = R.facts.map((f) => '<li>' + esc(f) + '</li>').join('');
+    $('chart').innerHTML = chartSVG(R);
+    $('legend').innerHTML = legendHTML(R);
+    $('unitsTitle').textContent = '每一' + R.P.unit + '：它自己到最后一天能赚多少 vs 买它花多少';
+    $('units').innerHTML = unitsHTML(R);
+    $('tbl').innerHTML = tblHTML(R);
+    lastSg = C.suggestions(state, R);
+    $('sugCard').style.display = lastSg.length ? '' : 'none';
+    $('sugs').innerHTML = lastSg.map((g, i) => '<div class="sug"><span>' + esc(g.text) + '</span><button class="ghost" data-sg="' + i + '">代进去</button></div>').join('');
+  }
+
+  /* —— 结果卡 PNG —— */
+  function wrap(g, text, maxW) {
+    const out = []; let line = '';
+    const toks = String(text).match(/[−+]?\d[\d,.]*%?|[^]/gu) || [];
+    for (const tk of toks) {
+      if (g.measureText(line + tk).width > maxW && line && !/^[，。；：、）%]$/.test(tk)) { out.push(line); line = tk; } else line += tk;
+    }
+    if (line) out.push(line); return out;
+  }
+  function clip(g, t, w) { if (g.measureText(t).width <= w) return t; let s = t; while (s.length > 1 && g.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
+  function cardCanvas(R) {
+    const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#eef1ec'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#1f3a27'; g.fillRect(0, 0, W, 330);
+    g.textBaseline = 'top'; g.textAlign = 'left';
+    g.fillStyle = '#eef5ec'; g.font = 'bold 50px ' + FF; g.fillText(NAME, 60, 44);
+    g.font = '28px ' + FF; g.fillStyle = '#a9c7ad';
+    g.fillText(clip(g, (R.P.label || '这次的账') + ' · ' + C.nn(R.P.days) + ' 天', W - 120), 60, 112);
+    g.font = 'bold 32px ' + FF; g.fillStyle = '#ffe08a';
+    const hl = wrap(g, R.headline, W - 120), hlMax = 4;
+    hl.slice(0, hlMax).forEach((l, i) => g.fillText(i === hlMax - 1 && hl.length > hlMax ? clip(g, l + '……', W - 120) : l, 60, 164 + i * 42));
+    /* 折线 */
+    let y = 360;
+    g.fillStyle = '#1f2a22'; g.font = 'bold 28px ' + FF; g.fillText('手里的钱一天天怎么走', 60, y); y += 46;
+    const Ls = lines(R), D = Number(R.P.days), cx0 = 200, cx1 = W - 60, cy0 = y, cy1 = y + 280;
+    let mx = 0n; Ls.forEach((l) => l.pts.forEach((p) => { if (p.m > mx) mx = p.m; })); if (R.P.target != null && R.P.target > mx) mx = R.P.target; if (mx === 0n) mx = 100n;
+    const nt = niceTop(mx); mx = nt.step * BigInt(nt.n);
+    const X = (d) => cx0 + (cx1 - cx0) * d / Math.max(1, D), Y = (m) => cy0 + (cy1 - cy0) * (1 - Number(m * 10000n / mx) / 10000);
+    g.font = '20px ' + FF; g.textAlign = 'right';
+    for (let k = 0; k <= nt.n; k++) { const v = nt.step * BigInt(k), yy = Y(v); g.strokeStyle = '#d6ddd5'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx0, yy); g.lineTo(cx1, yy); g.stroke(); g.fillStyle = '#5f6b61'; g.fillText(C.yuan(v), cx0 - 10, yy - 11); }
+    [[0, 'left'], [Math.round(D / 2), 'center'], [D, 'right']].forEach(([d, a]) => { g.textAlign = a; g.fillText('第 ' + C.nn(d) + ' 天', X(d), cy1 + 8); });
+    if (R.P.target != null) { g.strokeStyle = COL.target; g.setLineDash([10, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(cx0, Y(R.P.target)); g.lineTo(cx1, Y(R.P.target)); g.stroke(); g.setLineDash([]); }
+    Ls.forEach((l) => { g.strokeStyle = COL[l.key]; g.lineWidth = l.key === 'best' ? 5 : 3; g.beginPath(); l.pts.forEach((p, i) => (i ? g.lineTo(X(p.d), Y(p.m)) : g.moveTo(X(p.d), Y(p.m)))); g.stroke(); });
+    y = cy1 + 46; g.textAlign = 'left'; g.font = '21px ' + FF;
+    let lx = 60;
+    const leg = Ls.map((l) => [COL[l.key], l.name + ' ' + C.yuan(l.sim.final) + ' 元']);
+    if (R.P.target != null) leg.push([COL.target, '目标 ' + C.yuan(R.P.target) + ' 元']);
+    leg.forEach(([c, t]) => { const w = g.measureText(t).width + 50; if (lx + w > W - 60) { lx = 60; y += 32; } g.fillStyle = c; g.fillRect(lx, y + 11, 26, 5); g.fillStyle = '#3a453c'; g.fillText(t, lx + 34, y); lx += w + 10; });
+    y += 50;
+    /* 逐台：最值附近几行 */
+    g.fillStyle = '#1f2a22'; g.font = 'bold 26px ' + FF; g.fillText('多买这一' + R.P.unit + '，最后多（少）多少', 60, y); y += 42;
+    const rows = R.rows; const room = Math.max(0, Math.floor((H - 210 - y) / 34));
+    if (rows.length && room > 0) {
+      const ci = Math.max(0, R.best.K - 1); let a = Math.max(0, ci - Math.floor(room / 2)); a = Math.max(0, Math.min(a, rows.length - room));
+      rows.slice(a, a + room).forEach((x) => {
+        if (x.k === R.best.K) { g.fillStyle = '#e3efe2'; g.fillRect(56, y - 4, W - 112, 34); }
+        g.font = (x.k === R.best.K ? 'bold ' : '') + '22px ' + FF; g.fillStyle = '#1f2a22'; g.textAlign = 'left';
+        g.fillText('第 ' + x.k + ' ' + R.P.unit + ' · 第 ' + C.nn(x.day) + ' 天买 ' + C.yuan(x.price) + ' 元，自己赚 ' + C.yuan(x.own) + ' 元', 64, y);
+        g.textAlign = 'right'; g.fillStyle = x.delta > 0n ? '#2f7d43' : '#a1361f';
+        g.fillText((x.delta > 0n ? '+' : '') + C.yuan(x.delta) + ' 元', W - 64, y);
+        y += 34;
+      });
+    } else if (!rows.length) { g.font = '22px ' + FF; g.fillStyle = '#3a453c'; wrap(g, R.facts[1], W - 120).slice(0, 2).forEach((l) => { g.fillText(l, 60, y); y += 32; }); }
+    g.textAlign = 'left'; y = Math.max(y + 10, H - 190);
+    g.font = '22px ' + FF; g.fillStyle = '#3a453c';
+    const tail = R.facts.filter((f) => /^目标|^你打算/.test(f));
+    const tl = []; tail.forEach((f) => tl.push(...wrap(g, '· ' + f, W - 120)));
+    tl.slice(0, 3).forEach((l, i) => { g.fillText(i === 2 && tl.length > 3 ? clip(g, l + '……', W - 120) : l, 60, y); y += 32; });
+    g.font = '18px ' + FF; g.fillStyle = '#6b766d';
+    g.fillText('假设每' + R.P.unit + '每天净赚固定、买得起就当天买；不算折旧、残值、坏掉和利息。数字只按填的算。', 60, H - 52);
+    return cv;
+  }
+
+  function stamp() { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+
+  /* —— 事件 —— */
+  document.addEventListener('input', (e) => { const id = e.target.id; if (!FIELDS.includes(id)) return; state[id] = e.target.value; render(); });
+  $('sugs').addEventListener('click', (e) => { const b = e.target.closest('button[data-sg]'); if (!b) return; const s = lastSg[+b.dataset.sg]; if (!s) return; state = copy(s.state); fill(); render(); });
+  $('presets').innerHTML = C.PRESETS.map((p, i) => '<button class="ghost" data-pre="' + i + '">' + esc(p[0]) + '</button>').join('');
+  $('presets').addEventListener('click', (e) => { const b = e.target.closest('button[data-pre]'); if (!b) return; state = copy(C.PRESETS[+b.dataset.pre][1]); fill(); render(); });
+  $('reset').addEventListener('click', () => { state = copy(C.DEFAULT); fill(); render(); });
+  $('dlCSV').addEventListener('click', () => { if (last && last.ok) download(NAME + '.csv', new Blob([C.toCSV(last, stamp())], { type: 'text/csv;charset=utf-8' })); });
+  $('dlMD').addEventListener('click', () => { if (last && last.ok) download(NAME + '.md', new Blob([C.toMD(last, stamp(), lastSg)], { type: 'text/markdown;charset=utf-8' })); });
+  $('dlJSON').addEventListener('click', () => { download(NAME + '-备份.json', new Blob([C.toJSON(state, last, stamp())], { type: 'application/json' })); });
+  $('dlPNG').addEventListener('click', () => { if (last && last.ok) cardCanvas(last).toBlob((b) => download(NAME + '-1080x1350.png', b), 'image/png'); });
+
+  state = load() || copy(C.DEFAULT);
+  fill(); render();
+  window.__ex = { state: () => state, last: () => last && last.ok, DEFAULT: C.DEFAULT, presets: C.PRESETS };
+})();
+
+  </script>
+</body>
+</html>
